@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface-canvasLight text-slate-900 dark:bg-surface-canvasDark dark:text-slate-100 font-sans transition-colors duration-200;
+  }
+}
+
+@layer components {
+  .cx-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card transition-all duration-200 dark:border-slate-800/80 dark:bg-surface-dark;
+  }
+
+  .cx-card-interactive {
+    @apply cx-card hover:-translate-y-0.5 hover:shadow-card-hover hover:border-brand-300/70 dark:hover:border-brand-500/40;
+  }
+
+  .cx-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700/80 dark:bg-surface-elevatedDark dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+
+  .cx-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .cx-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-all duration-150 hover:bg-slate-50 dark:border-slate-700 dark:bg-surface-elevatedDark dark:text-slate-200 dark:hover:bg-slate-800;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-300 dark:bg-slate-700;
+}
