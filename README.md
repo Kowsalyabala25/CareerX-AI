@@ -1,4 +1,4 @@
-# CareerX AI — Intelligent Personalized Career Development & Placement Readiness Platform
+https://career-x-kso7n27y6-kowsi4.vercel.app/?utm_source=chatgpt.com# CareerX AI — Intelligent Personalized Career Development & Placement Readiness Platform
 
 CareerX AI is a full-stack SaaS placement readiness platform built with **React + TypeScript + Tailwind CSS**, **Python FastAPI**, and **PostgreSQL** (with automatic SQLite local development fallback).
 
