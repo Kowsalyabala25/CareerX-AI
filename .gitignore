@@ -1,7 +1,17 @@
 .env
+.env.*
 backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 backend/.venv/
 backend/careerx.db
+*.db
+*.sqlite
+*.sqlite3
 __pycache__/
 *.pyc
 frontend/node_modules/

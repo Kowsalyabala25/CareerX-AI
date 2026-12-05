@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -10,12 +11,17 @@ from app.services.content_seed import seed_all_stage2_content
 from app.services.onboarding import ensure_demo_user
 from app.services.personalization import reconcile_legacy_fake_data
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Create database tables, apply lightweight migrations, and seed initial content."""
+    """Validate production security, migrate schema, and seed initial content."""
+    active_settings = get_settings()
+    for warning in active_settings.validate_production_security():
+        logger.warning("PRODUCTION SECURITY NOTICE: %s", warning)
+
     Base.metadata.create_all(bind=engine)
     ensure_profile_columns()
     db = SessionLocal()

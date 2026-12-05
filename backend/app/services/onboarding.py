@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_password
 from app.models.user import StudentProfile, User
 from app.models.dashboard import (
@@ -140,51 +141,20 @@ def seed_student_workspace(
     return profile
 
 
-def ensure_demo_user(db: Session) -> None:
-    """Ensure clearly labeled DEMO student account and administrator account exist."""
-    # Remove legacy synthetic peer accounts if present from earlier builds
-    legacy_peers = (
-        "ananya.rao@careerx.ai",
-        "rohan.kapoor@careerx.ai",
-        "sneha.iyer@careerx.ai",
-    )
-    for peer_email in legacy_peers:
-        peer = db.query(User).filter(User.email == peer_email).first()
-        if peer:
-            db.delete(peer)
-
-    demo_email = "student@careerx.ai"
-    existing_demo = db.query(User).filter(User.email == demo_email).first()
-    if not existing_demo:
-        demo_user = User(
-            email=demo_email,
-            full_name="Aarav Mehta (DEMO)",
-            hashed_password=hash_password("CareerX@2026"),
-            role="student",
-            is_demo=True,
-            is_active=True,
-        )
-        db.add(demo_user)
-        db.flush()
-        seed_student_workspace(
-            db,
-            demo_user,
-            college="National Institute of Technology",
-            branch="Computer Science & Engineering",
-            graduation_year=2027,
-            target_role="Software Development Engineer",
-        )
-    else:
-        existing_demo.is_demo = True
-        if "(DEMO)" not in existing_demo.full_name:
-            existing_demo.full_name = f"{existing_demo.full_name} (DEMO)"
-
-    admin_email = "admin@careerx.ai"
-    if not db.query(User).filter(User.email == admin_email).first():
+def _provision_admin_account(
+    db: Session,
+    email: str,
+    password: str,
+    full_name: str,
+) -> None:
+    """Create or ensure an administrator account without touching unrelated users."""
+    normalized = email.strip().lower()
+    existing = db.query(User).filter(User.email == normalized).first()
+    if not existing:
         admin_user = User(
-            email=admin_email,
-            full_name="CareerX Administrator",
-            hashed_password=hash_password("AdminX@2026"),
+            email=normalized,
+            full_name=full_name.strip() or "CareerX Administrator",
+            hashed_password=hash_password(password),
             role="admin",
             is_demo=False,
             is_active=True,
@@ -198,6 +168,84 @@ def ensure_demo_user(db: Session) -> None:
             branch="Administration",
             graduation_year=2026,
             target_role="Platform Admin",
+        )
+    else:
+        existing.role = "admin"
+        existing.is_active = True
+
+
+def ensure_demo_user(db: Session) -> None:
+    """
+    Seed demo student and development admin ONLY in non-production environments.
+    In production (ENVIRONMENT=production), never create default demo/admin accounts;
+    only bootstrap an admin if explicit strong ADMIN_EMAIL + ADMIN_PASSWORD are provided.
+    """
+    settings = get_settings()
+
+    # Remove legacy synthetic peer accounts if present from earlier builds
+    legacy_peers = (
+        "ananya.rao@careerx.ai",
+        "rohan.kapoor@careerx.ai",
+        "sneha.iyer@careerx.ai",
+    )
+    for peer_email in legacy_peers:
+        peer = db.query(User).filter(User.email == peer_email).first()
+        if peer:
+            db.delete(peer)
+
+    if settings.is_production:
+        if settings.admin_email.strip() and settings.admin_password:
+            _provision_admin_account(
+                db,
+                email=settings.admin_email,
+                password=settings.admin_password,
+                full_name=settings.admin_full_name,
+            )
+        db.commit()
+        return
+
+    # Local Development / Test seeding only
+    if settings.enable_demo_seed:
+        demo_email = "student@careerx.ai"
+        existing_demo = db.query(User).filter(User.email == demo_email).first()
+        if not existing_demo:
+            demo_user = User(
+                email=demo_email,
+                full_name="Aarav Mehta (DEMO)",
+                hashed_password=hash_password("CareerX@2026"),
+                role="student",
+                is_demo=True,
+                is_active=True,
+            )
+            db.add(demo_user)
+            db.flush()
+            seed_student_workspace(
+                db,
+                demo_user,
+                college="National Institute of Technology",
+                branch="Computer Science & Engineering",
+                graduation_year=2027,
+                target_role="Software Development Engineer",
+            )
+        else:
+            existing_demo.is_demo = True
+            if "(DEMO)" not in existing_demo.full_name:
+                existing_demo.full_name = f"{existing_demo.full_name} (DEMO)"
+
+        admin_email = settings.admin_email.strip() or "admin@careerx.ai"
+        admin_pw = settings.admin_password or "AdminX@2026"
+        _provision_admin_account(
+            db,
+            email=admin_email,
+            password=admin_pw,
+            full_name=settings.admin_full_name,
+        )
+    elif settings.admin_email.strip() and settings.admin_password:
+        _provision_admin_account(
+            db,
+            email=settings.admin_email,
+            password=settings.admin_password,
+            full_name=settings.admin_full_name,
         )
 
     db.commit()

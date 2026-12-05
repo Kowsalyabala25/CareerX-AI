@@ -46,7 +46,7 @@ cd backend
 cp .env.example .env
 ```
 Edit `backend/.env`:
-- **Database:** Leave `DATABASE_URL=sqlite:///./careerx.db` for zero-config local dev, or set `DATABASE_URL=postgresql+psycopg://careerx:careerx_secret@localhost:5432/careerx_ai`.
+- **Database:** Leave `DATABASE_URL=sqlite:///./careerx.db` for zero-config local dev, or set `DATABASE_URL=postgresql+psycopg://<db_user>:<strong_db_password>@localhost:5432/careerx_ai`.
 - **Google Gemini API Key (required for AI Mentor, AI Roadmaps, AI Mock Interviews, AI Project Recommendations, AI Resume Summary):**
   1. Generate a key from Google AI Studio (`https://aistudio.google.com/apikey`).
   2. Set `LLM_PROVIDER=gemini`, `GEMINI_API_KEY=<your-gemini-api-key>`, and `LLM_MODEL=gemini-3.5-flash-lite` in `backend/.env` (never commit `backend/.env` or expose keys in `frontend/`).
@@ -72,20 +72,24 @@ npm run dev
 ```
 App URL: `http://127.0.0.1:5173/`
 
-### Default Seeded Accounts
-- **Demo Student:** `student@careerx.ai` / `CareerX@2026`
-- **Admin:** `admin@careerx.ai` / `AdminX@2026`
+### Account Setup & Security
+- **Student Accounts:** Register directly via `/register` (each new student starts cleanly with zero progress; email/password reset is supported via `/forgot-password`).
+- **Local Development (`ENVIRONMENT=development`):** When `ENABLE_DEMO_SEED=true`, local development automatically provisions demo/admin convenience accounts locally — no default passwords are published here.
+- **Production (`ENVIRONMENT=production`):** Automatic creation of default demo student and default admin accounts is **strictly disabled**. Before starting in production:
+  1. Set a unique random 32+ character `JWT_SECRET_KEY` (e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+  2. Configure PostgreSQL credentials (`DATABASE_URL` / `POSTGRES_PASSWORD`), `CORS_ORIGINS`, SMTP settings, and `GEMINI_API_KEY` only inside `backend/.env` (never committed).
+  3. Set secure `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ chars) in `backend/.env` or run `python -m app.scripts.create_admin` from `backend/`.
 
 ---
 
 ## Production Deployment (Docker Compose)
 
-1. Create `backend/.env` from `backend/.env.example` with a strong `JWT_SECRET_KEY` and your `LLM_API_KEY`.
-2. Build and launch PostgreSQL + FastAPI + Nginx Frontend:
+1. Create `backend/.env` from `backend/.env.example` with `ENVIRONMENT=production`, a strong `JWT_SECRET_KEY`, `CORS_ORIGINS`, `POSTGRES_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, SMTP credentials, and `GEMINI_API_KEY`.
+2. Export `POSTGRES_PASSWORD` and `CORS_ORIGINS` (or place them in a root `.env`, ignored by `.gitignore`) and build:
    ```bash
    docker compose up -d --build
    ```
-3. Access the production app at `http://localhost/` (Nginx serves the React SPA and proxies `/api/*` to FastAPI on port `8000`).
+3. Place TLS/HTTPS termination (reverse proxy such as Caddy, Cloudflare, or Nginx with SSL certificates) in front of the app before exposing it publicly.
 
 ---
 
